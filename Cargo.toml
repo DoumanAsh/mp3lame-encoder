@@ -19,7 +19,7 @@ include = [
 std = []
 
 [dependencies.mp3lame-sys]
-version = "0.2"
+version = "0.2.1"
 default-features = false
 
 [dev-dependencies.symphonia]

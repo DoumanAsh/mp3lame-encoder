@@ -11,7 +11,7 @@ static ALBUM_ART: &[u8] = include_bytes!("album_art.jpg");
 
 #[test]
 fn should_check_version() {
-    assert_eq!("4.0", mp3lame_version());
+    assert_eq!("4.1", mp3lame_version());
 }
 
 #[test]
