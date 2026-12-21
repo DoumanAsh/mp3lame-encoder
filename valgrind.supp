@@ -116,3 +116,16 @@
    ...
    fun:*std*rt*lang_start*
 }
+{
+   rust_rt_again2
+   Memcheck:Leak
+   match-leak-kinds: possible
+   fun:malloc
+   fun:alloc
+   ...
+   fun:*new_current*
+   fun:*thread*current*init_current**
+   ...
+   fun:*test_main_inner*
+   ...
+}
