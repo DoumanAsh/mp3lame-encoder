@@ -860,6 +860,7 @@ impl Encoder {
         let original_len = output.len();
         match self.encode(input, output.spare_capacity_mut()) {
             Ok(written) => {
+                debug_assert!(written <= output.spare_capacity_mut().len(), "EncoderInput::encode wrote more than allowed. This is bug in EncoderInput implementation");
                 unsafe {
                     output.set_len(original_len.saturating_add(written));
                 }

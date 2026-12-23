@@ -6,8 +6,12 @@ use core::ffi::{c_int, c_long};
 ///Type of PCM input for encoder
 ///
 ///Please note that while you can implement your own trait, it is your responsibility to ensure
-///that `encode` function is correct and safe.
-pub trait EncoderInput {
+///that [EncoderInput::encode] function is correct and safe.
+///
+///Specifically:
+///- Function must only write `output_buf` up to provided `output_len`
+///- Function must return result that is not greater than `output_len`
+pub unsafe trait EncoderInput {
     ///Encodes `self` using provided encoder.
     ///
     ///## Arguments
@@ -26,7 +30,7 @@ pub trait EncoderInput {
 ///In this case, number of samples is always equals to number of samples in slice.
 pub struct MonoPcm<'a, T>(pub &'a [T]);
 
-impl EncoderInput for MonoPcm<'_, u16> {
+unsafe impl EncoderInput for MonoPcm<'_, u16> {
     #[inline(always)]
     fn encode(self, encoder: &mut Encoder, output_buf: *mut u8, output_len: usize) -> c_int {
         unsafe {
@@ -35,7 +39,7 @@ impl EncoderInput for MonoPcm<'_, u16> {
     }
 }
 
-impl EncoderInput for MonoPcm<'_, i16> {
+unsafe impl EncoderInput for MonoPcm<'_, i16> {
     #[inline(always)]
     fn encode(self, encoder: &mut Encoder, output_buf: *mut u8, output_len: usize) -> c_int {
         unsafe {
@@ -45,7 +49,7 @@ impl EncoderInput for MonoPcm<'_, i16> {
 }
 
 //On most platforms it should be i32
-impl EncoderInput for MonoPcm<'_, c_int> {
+unsafe impl EncoderInput for MonoPcm<'_, c_int> {
     #[inline(always)]
     fn encode(self, encoder: &mut Encoder, output_buf: *mut u8, output_len: usize) -> c_int {
         unsafe {
@@ -57,7 +61,7 @@ impl EncoderInput for MonoPcm<'_, c_int> {
 #[cfg(all(unix, all(not(target_arch = "x86"), not(target_arch = "arm"))))]
 //On most unix it should be i64.
 //But unclear about other platforms, so it is only implemented there as otherwise it is i32.
-impl EncoderInput for MonoPcm<'_, c_long> {
+unsafe impl EncoderInput for MonoPcm<'_, c_long> {
     #[inline(always)]
     fn encode(self, encoder: &mut Encoder, output_buf: *mut u8, output_len: usize) -> c_int {
         unsafe {
@@ -66,7 +70,7 @@ impl EncoderInput for MonoPcm<'_, c_long> {
     }
 }
 
-impl EncoderInput for MonoPcm<'_, f32> {
+unsafe impl EncoderInput for MonoPcm<'_, f32> {
     #[inline(always)]
     fn encode(self, encoder: &mut Encoder, output_buf: *mut u8, output_len: usize) -> c_int {
         unsafe {
@@ -75,7 +79,7 @@ impl EncoderInput for MonoPcm<'_, f32> {
     }
 }
 
-impl EncoderInput for MonoPcm<'_, f64> {
+unsafe impl EncoderInput for MonoPcm<'_, f64> {
     #[inline(always)]
     fn encode(self, encoder: &mut Encoder, output_buf: *mut u8, output_len: usize) -> c_int {
         unsafe {
@@ -98,7 +102,7 @@ pub struct DualPcm<'a, T> {
     pub right: &'a [T],
 }
 
-impl EncoderInput for DualPcm<'_, i16> {
+unsafe impl EncoderInput for DualPcm<'_, i16> {
     #[inline(always)]
     fn encode(self, encoder: &mut Encoder, output_buf: *mut u8, output_len: usize) -> c_int {
         debug_assert_eq!(self.left.len(), self.right.len());
@@ -109,7 +113,7 @@ impl EncoderInput for DualPcm<'_, i16> {
     }
 }
 
-impl EncoderInput for DualPcm<'_, u16> {
+unsafe impl EncoderInput for DualPcm<'_, u16> {
     #[inline(always)]
     fn encode(self, encoder: &mut Encoder, output_buf: *mut u8, output_len: usize) -> c_int {
         debug_assert_eq!(self.left.len(), self.right.len());
@@ -120,7 +124,7 @@ impl EncoderInput for DualPcm<'_, u16> {
     }
 }
 
-impl EncoderInput for DualPcm<'_, c_int> {
+unsafe impl EncoderInput for DualPcm<'_, c_int> {
     #[inline(always)]
     fn encode(self, encoder: &mut Encoder, output_buf: *mut u8, output_len: usize) -> c_int {
         debug_assert_eq!(self.left.len(), self.right.len());
@@ -131,7 +135,7 @@ impl EncoderInput for DualPcm<'_, c_int> {
     }
 }
 
-impl EncoderInput for DualPcm<'_, f32> {
+unsafe impl EncoderInput for DualPcm<'_, f32> {
     #[inline(always)]
     fn encode(self, encoder: &mut Encoder, output_buf: *mut u8, output_len: usize) -> c_int {
         debug_assert_eq!(self.left.len(), self.right.len());
@@ -142,7 +146,7 @@ impl EncoderInput for DualPcm<'_, f32> {
     }
 }
 
-impl EncoderInput for DualPcm<'_, f64> {
+unsafe impl EncoderInput for DualPcm<'_, f64> {
     #[inline(always)]
     fn encode(self, encoder: &mut Encoder, output_buf: *mut u8, output_len: usize) -> c_int {
         debug_assert_eq!(self.left.len(), self.right.len());
@@ -161,7 +165,7 @@ impl EncoderInput for DualPcm<'_, f64> {
 ///If it is not your case, encoding will panic in debug mode, but otherwise you most likely to get incomplete output.
 pub struct InterleavedPcm<'a, T>(pub &'a [T]);
 
-impl EncoderInput for InterleavedPcm<'_, i16> {
+unsafe impl EncoderInput for InterleavedPcm<'_, i16> {
     #[inline(always)]
     fn encode(self, encoder: &mut Encoder, output_buf: *mut u8, output_len: usize) -> c_int {
         let samples_num = self.0.len() / 2;
@@ -173,7 +177,7 @@ impl EncoderInput for InterleavedPcm<'_, i16> {
     }
 }
 
-impl EncoderInput for InterleavedPcm<'_, u16> {
+unsafe impl EncoderInput for InterleavedPcm<'_, u16> {
     #[inline(always)]
     fn encode(self, encoder: &mut Encoder, output_buf: *mut u8, output_len: usize) -> c_int {
         let samples_num = self.0.len() / 2;
@@ -185,7 +189,7 @@ impl EncoderInput for InterleavedPcm<'_, u16> {
     }
 }
 
-impl EncoderInput for InterleavedPcm<'_, c_int> {
+unsafe impl EncoderInput for InterleavedPcm<'_, c_int> {
     #[inline(always)]
     fn encode(self, encoder: &mut Encoder, output_buf: *mut u8, output_len: usize) -> c_int {
         let samples_num = self.0.len() / 2;
@@ -196,7 +200,7 @@ impl EncoderInput for InterleavedPcm<'_, c_int> {
     }
 }
 
-impl EncoderInput for InterleavedPcm<'_, f32> {
+unsafe impl EncoderInput for InterleavedPcm<'_, f32> {
     #[inline(always)]
     fn encode(self, encoder: &mut Encoder, output_buf: *mut u8, output_len: usize) -> c_int {
         let samples_num = self.0.len() / 2;
@@ -207,7 +211,7 @@ impl EncoderInput for InterleavedPcm<'_, f32> {
     }
 }
 
-impl EncoderInput for InterleavedPcm<'_, f64> {
+unsafe impl EncoderInput for InterleavedPcm<'_, f64> {
     #[inline(always)]
     fn encode(self, encoder: &mut Encoder, output_buf: *mut u8, output_len: usize) -> c_int {
         let samples_num = self.0.len() / 2;
@@ -219,7 +223,14 @@ impl EncoderInput for InterleavedPcm<'_, f64> {
 }
 
 ///Flush method.
-pub trait EncoderFlush {
+///
+///Please note that while you can implement your own trait, it is your responsibility to ensure
+///that [EncoderFlush::flush] function is correct and safe.
+///
+///Specifically:
+///- Function must only write `output_buf` up to provided `output_len`
+///- Function must return result that is not greater than `output_len`
+pub unsafe trait EncoderFlush {
     ///Performs flush, returning result as signed integer.
     ///
     ///## Arguments
@@ -236,7 +247,7 @@ pub trait EncoderFlush {
 ///Performs flush, padding gaps with 0
 pub struct FlushGap;
 
-impl EncoderFlush for FlushGap {
+unsafe impl EncoderFlush for FlushGap {
     #[allow(clippy::not_unsafe_ptr_arg_deref)]
     #[inline(always)]
     fn flush(encoder: &mut Encoder, output_buf: *mut u8, output_len: usize) -> c_int {
@@ -249,7 +260,7 @@ impl EncoderFlush for FlushGap {
 ///Performs flush, padding it with ancillary data
 pub struct FlushNoGap;
 
-impl EncoderFlush for FlushNoGap {
+unsafe impl EncoderFlush for FlushNoGap {
     #[allow(clippy::not_unsafe_ptr_arg_deref)]
     #[inline(always)]
     fn flush(encoder: &mut Encoder, output_buf: *mut u8, output_len: usize) -> c_int {
